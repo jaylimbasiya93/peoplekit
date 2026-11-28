@@ -13,54 +13,10 @@ async function prerender() {
     process.exit(1)
   }
 
-  const { render } = await import(pathToFileURL(ssrEntryPath).href)
+  const { render, getAllPrerenderRoutes } = await import(pathToFileURL(ssrEntryPath).href)
   const template = readFileSync(join(distDir, 'index.html'), 'utf-8')
 
-  const routes = [
-    '',
-    '/hr-tools',
-    '/categories',
-    '/employee-tools',
-    '/templates',
-    '/resources',
-    '/blog',
-    '/about',
-    '/contact',
-    '/privacy',
-    '/terms',
-    '/disclaimer',
-    '/changelog',
-    // Categories
-    '/categories/salary',
-    '/categories/tax',
-    '/categories/pf-retirement',
-    '/categories/hr',
-    '/categories/leave',
-    '/categories/recruitment',
-    '/categories/career',
-    '/categories/analytics',
-    // Priority Target Calculators
-    '/tools/pf-retirement/nps-calculator',
-    '/tools/salary/salary-increment-calculator',
-    '/tools/leave/leave-balance-calculator',
-    '/tools/pf-retirement/gratuity-calculator',
-    '/tools/analytics/workforce-cost-calculator',
-    // Key high-volume calculators
-    '/tools/salary/in-hand-salary-calculator',
-    '/tools/salary/ctc-calculator',
-    '/tools/salary/salary-hike-calculator',
-    '/tools/tax/income-tax-calculator',
-    '/tools/pf-retirement/epf-calculator',
-    '/tools/pf-retirement/pf-calculator',
-    '/tools/pf-retirement/ppf-calculator',
-    '/tools/pf-retirement/pension-calculator',
-    '/tools/hr/notice-period-calculator',
-    '/tools/hr/experience-calculator',
-    '/tools/hr/last-working-day-calculator',
-    '/tools/leave/leave-encashment-calculator',
-    '/tools/leave/working-days-calculator',
-    '/tools/analytics/employee-cost-calculator',
-  ]
+  const routes = getAllPrerenderRoutes()
 
   let count = 0
   for (const route of routes) {
@@ -75,58 +31,34 @@ async function prerender() {
         )
         .join('\n    ')
 
+      const headTags = [
+        `<title>${meta.title}</title>`,
+        `<meta name="description" content="${meta.description}" />`,
+        `<link rel="canonical" href="${meta.canonicalUrl}" />`,
+        `<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />`,
+        `<meta property="og:title" content="${meta.title}" />`,
+        `<meta property="og:description" content="${meta.description}" />`,
+        `<meta property="og:url" content="${meta.canonicalUrl}" />`,
+        `<meta property="og:type" content="${meta.type || 'website'}" />`,
+        `<meta property="og:site_name" content="PeopleKit" />`,
+        `<meta property="og:locale" content="${meta.locale || 'en_IN'}" />`,
+        `<meta property="og:image" content="${meta.image || 'https://www.peoplekit.work/og-default.png'}" />`,
+        `<meta name="twitter:card" content="summary_large_image" />`,
+        `<meta name="twitter:title" content="${meta.title}" />`,
+        `<meta name="twitter:description" content="${meta.description}" />`,
+        `<meta name="twitter:image" content="${meta.image || 'https://www.peoplekit.work/og-default.png'}" />`,
+        jsonLdScripts,
+      ]
+        .filter(Boolean)
+        .join('\n    ')
+
       let pageHtml = template
         // Replace html lang
-        .replace(/<html lang="[^"]*"/, `<html lang="${meta.inLanguage || 'en'}"`)
-        // Replace title
-        .replace(/<title>.*?<\/title>/, `<title>${meta.title}</title>`)
-        // Replace description
-        .replace(
-          /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
-          `<meta name="description" content="${meta.description}" />`
-        )
-        // Replace canonical link
-        .replace(
-          /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/,
-          `<link rel="canonical" href="${meta.canonicalUrl}" />`
-        )
-        // Replace og:title
-        .replace(
-          /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
-          `<meta property="og:title" content="${meta.title}" />`
-        )
-        // Replace og:description
-        .replace(
-          /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
-          `<meta property="og:description" content="${meta.description}" />`
-        )
-        // Replace og:url
-        .replace(
-          /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/,
-          `<meta property="og:url" content="${meta.canonicalUrl}" />`
-        )
-        // Replace og:locale
-        .replace(
-          /<meta\s+property="og:locale"\s+content="[^"]*"\s*\/?>/,
-          `<meta property="og:locale" content="${meta.locale || 'en_US'}" />`
-        )
-        // Replace twitter:title
-        .replace(
-          /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/,
-          `<meta name="twitter:title" content="${meta.title}" />`
-        )
-        // Replace twitter:description
-        .replace(
-          /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/,
-          `<meta name="twitter:description" content="${meta.description}" />`
-        )
-        // Inject JSON-LD before </head>
-        .replace(
-          '</head>',
-          `    ${jsonLdScripts}\n  </head>`
-        )
+        .replace(/<html lang="[^"]*"/, `<html lang="${meta.inLanguage || 'en-IN'}"`)
+        // Inject head tags before </head>
+        .replace('</head>', `    ${headTags}\n  </head>`)
 
-      // Clean out any head elements accidentally rendered into body by SSR
+      // Clean out any duplicate head elements accidentally rendered into body by SSR
       const cleanBodyHtml = html
         .replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
         .replace(/<title>[\s\S]*?<\/title>/g, '')
@@ -139,7 +71,8 @@ async function prerender() {
       )
 
       // Determine output directory
-      const outPath = route ? join(distDir, route.replace(/^\//, '')) : distDir
+      const cleanRoute = (route === '/' ? '' : route).replace(/^\//, '')
+      const outPath = cleanRoute ? join(distDir, cleanRoute) : distDir
       if (!existsSync(outPath)) {
         mkdirSync(outPath, { recursive: true })
       }

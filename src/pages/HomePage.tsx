@@ -89,12 +89,12 @@ export function HomePage() {
   return (
     <>
       <SeoHead
-        title="PeopleKit – Free HR & Payroll Calculators"
-        description="Free HR and payroll calculators: NPS, gratuity, salary increment, leave balance and workforce cost. Fast, accurate, no signup."
+        title="PeopleKit – Free HR & Payroll Calculators for India"
+        description="Free HR and payroll calculators: NPS, gratuity, EPF, salary hike, notice period, leave and employee cost. Instant results, no signup."
         path="/"
-        inLanguage="en"
-        locale="en_US"
-        jsonLd={[organizationSchema(), websiteSchema('en')]}
+        inLanguage="en-IN"
+        locale="en_IN"
+        jsonLd={[organizationSchema(), websiteSchema('en-IN')]}
       />
 
       {/* Hero Section */}

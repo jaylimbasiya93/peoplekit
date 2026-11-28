@@ -1,6 +1,5 @@
 import { Helmet } from 'react-helmet-async'
 import { BRAND } from '@/config/brand'
-import { injectJsonLd } from '@/lib/seo/schema'
 
 export interface SeoHeadProps {
   title: string
@@ -18,27 +17,27 @@ export function SeoHead({
   title,
   description,
   path = '',
-  image = `${BRAND.domain}/og-default.svg`,
+  image = `${BRAND.domain}/og-default.png`,
   type = 'website',
   noindex = false,
   jsonLd,
-  locale,
-  inLanguage = 'en',
+  locale = 'en_IN',
+  inLanguage = 'en-IN',
 }: SeoHeadProps) {
   // Normalize path to ensure leading slash if not empty
-  const cleanPath = path ? (path.startsWith('/') ? path : `/${path}`) : ''
+  const cleanPath = path ? (path.startsWith('/') ? path : `/${path}`).replace(/\/$/, '') : ''
   const canonicalUrl = `${BRAND.domain}${cleanPath || '/'}`
 
-  // Ensure title includes brand if not already present and under length limits
+  // Ensure title includes brand if not already present
   const fullTitle = title.includes(BRAND.name)
     ? title
     : `${title} | ${BRAND.name}`
 
-  // Default locale based on inLanguage unless explicitly overridden
-  const ogLocale = locale || (inLanguage === 'en-IN' ? 'en_IN' : 'en_US')
   const robotsValue = noindex
     ? 'noindex,nofollow'
     : 'index,follow,max-image-preview:large,max-snippet:-1'
+
+  const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []
 
   return (
     <Helmet>
@@ -57,7 +56,7 @@ export function SeoHead({
       <meta property="og:url" content={canonicalUrl} />
       <meta property="og:image" content={image} />
       <meta property="og:site_name" content={BRAND.name} />
-      <meta property="og:locale" content={ogLocale} />
+      <meta property="og:locale" content={locale} />
 
       {/* Twitter Cards */}
       <meta name="twitter:card" content="summary_large_image" />
@@ -67,12 +66,11 @@ export function SeoHead({
       <meta name="twitter:site" content={BRAND.social.twitter || '@PeopleKit'} />
 
       {/* JSON-LD Structured Data */}
-      {jsonLd &&
-        injectJsonLd(jsonLd).map((script) => (
-          <script key={script.key} type={script.type}>
-            {script.innerHTML}
-          </script>
-        ))}
+      {schemas.map((schema, index) => (
+        <script key={`jsonld-head-${index}`} type="application/ld+json">
+          {JSON.stringify(schema)}
+        </script>
+      ))}
     </Helmet>
   )
 }

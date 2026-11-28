@@ -1,8 +1,21 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
   "redirects": [
     {
       "source": "/tools",
       "destination": "/hr-tools",
+      "permanent": true
+    },
+    {
+      "has": [
+        {
+          "type": "host",
+          "value": "peoplekit.work"
+        }
+      ],
+      "source": "/(.*)",
+      "destination": "https://www.peoplekit.work/$1",
       "permanent": true
     }
   ],
