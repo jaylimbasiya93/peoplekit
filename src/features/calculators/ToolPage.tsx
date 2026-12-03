@@ -106,7 +106,7 @@ export function ToolPage() {
           </div>
 
           <aside className="space-y-6 pt-10">
-            <AdSlot placement="sidebar" />
+            <AdSlot key={`sidebar-${path}`} placement="sidebar" />
 
             <Card glass>
               <h3 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
@@ -145,6 +145,8 @@ export function ToolPage() {
                 </ul>
               </Card>
             )}
+
+            <AdSlot key={`sidebarSecondary-${path}`} placement="sidebarSecondary" />
           </aside>
         </div>
       </div>
